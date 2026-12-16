@@ -8,10 +8,13 @@ no simula valores y bloquea los comandos dirigidos al vehículo.
 from __future__ import annotations
 
 import argparse
+import base64
 import csv
+import hashlib
 import io
 import json
 import logging
+import math
 import os
 import re
 import threading
@@ -106,11 +109,13 @@ class TelemetryStore:
 
     def start_recording(self) -> Path:
         LOG_DIR.mkdir(parents=True, exist_ok=True)
-        filename = LOG_DIR / f"dctuner-{datetime.now().strftime('%Y%m%d-%H%M%S')}.csv"
-        handle = filename.open("w", newline="", encoding="utf-8")
-        writer = csv.writer(handle)
-        writer.writerow(telemetry_fields())
         with self._lock:
+            if self._recording and self._record_file:
+                return self._record_file
+            filename = LOG_DIR / f"dctuner-{datetime.now().strftime('%Y%m%d-%H%M%S-%f')}.csv"
+            handle = filename.open("w", newline="", encoding="utf-8")
+            writer = csv.writer(handle)
+            writer.writerow(telemetry_fields())
             self._recording = True
             self._record_file = filename
             self._record_handle = handle
@@ -243,7 +248,7 @@ class ECUTransport:
     def send_safe_command(self, command: str) -> tuple[bool, str]:
         """Solo envía cuando el usuario lo habilita explícitamente y hay serie activa."""
         command = command.strip()
-        if not command or len(command) > 120 or any(ord(ch) < 32 and ch not in "\r\n\t" for ch in command):
+        if not command or len(command) > 120 or any(ord(ch) < 32 or ord(ch) == 127 for ch in command):
             return False, "Comando vacío o inválido"
         if not self._serial:
             return False, "La ECU no está conectada"
@@ -271,11 +276,11 @@ def parse_telemetry_line(line: str) -> Telemetry | None:
                     continue
                 key, value = part.split("=", 1)
                 pairs[key.strip().upper()] = float(value.strip())
-            if not pairs:
+            if not pairs or not all(math.isfinite(value) for value in pairs.values()):
                 return None
             return Telemetry(time.time(), rpm=pairs.get("RPM", 0), temperature=pairs.get("TEMP", pairs.get("CLT", 0)), pressure=pairs.get("MAP", pairs.get("PRESSURE", 0)), afr=pairs.get("AFR", 0), load=pairs.get("LOAD", 0), advance=pairs.get("ADV", pairs.get("ADVANCE", 0)), voltage=pairs.get("VOLT", pairs.get("VOLTAGE", 0)), throttle=pairs.get("TPS", pairs.get("THROTTLE", 0)))
         values = [float(part.strip()) for part in text.split(",")]
-        if len(values) < 7:
+        if len(values) < 7 or not all(math.isfinite(value) for value in values):
             return None
         values += [0] * (8 - len(values))
         return Telemetry(time.time(), rpm=values[0], temperature=values[1], pressure=values[2], afr=values[3], load=values[4], advance=values[5], voltage=values[6], throttle=values[7])
@@ -320,6 +325,21 @@ transport = ECUTransport(store)
 app = Flask(__name__, static_folder=str(BASE_DIR), static_url_path="")
 
 
+def inline_script_hashes() -> str:
+    """Autoriza solo scripts inline estáticos del HTML local servido por Flask."""
+    html = (BASE_DIR / "index.html").read_text(encoding="utf-8")
+    hashes = []
+    for attributes, body in re.findall(r"<script\b([^>]*)>(.*?)</script\s*>", html, flags=re.IGNORECASE | re.DOTALL):
+        if re.search(r"\bsrc\s*=", attributes, flags=re.IGNORECASE) or not body.strip():
+            continue
+        digest = base64.b64encode(hashlib.sha256(body.encode("utf-8")).digest()).decode("ascii")
+        hashes.append(f"'sha256-{digest}'")
+    return " ".join(hashes)
+
+
+INLINE_SCRIPT_HASHES = inline_script_hashes()
+
+
 @app.after_request
 def no_cache(response: Response) -> Response:
     response.headers["Cache-Control"] = "no-store"
@@ -327,6 +347,14 @@ def no_cache(response: Response) -> Response:
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+    script_sources = "'self'" + (f" {INLINE_SCRIPT_HASHES}" if INLINE_SCRIPT_HASHES else "")
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; base-uri 'self'; connect-src 'self'; "
+        "font-src 'self' data:; form-action 'self'; frame-ancestors 'none'; "
+        f"img-src 'self' data: blob:; object-src 'none'; script-src {script_sources}; "
+        "style-src 'self' 'unsafe-inline'"
+    )
     return response
 
 
@@ -342,7 +370,11 @@ def health() -> Response:
 
 @app.get("/api/telemetry")
 def telemetry() -> Response:
-    return jsonify({"latest": telemetry_dict(store.latest()), "history": [telemetry_dict(item) for item in store.history(int(request.args.get("limit", "300")))]})
+    try:
+        limit = int(request.args.get("limit", "300"))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Límite inválido"}), 400
+    return jsonify({"latest": telemetry_dict(store.latest()), "history": [telemetry_dict(item) for item in store.history(limit)]})
 
 
 @app.get("/api/status")

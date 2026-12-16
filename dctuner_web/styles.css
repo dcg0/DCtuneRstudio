@@ -17,6 +17,8 @@
 html, body { margin: 0; min-width: 320px; background: var(--black); color: var(--text); }
 body { font-size: 14px; }
 button, select, input { font: inherit; }
+:where(button, a, input, select, [contenteditable="true"]):focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+button:disabled { opacity: .62; cursor: wait; }
 a { color: var(--blue); }
 .splash-screen { position: fixed; z-index: 1000; inset: 0; display: grid; place-items: center; background: #050505; overflow: hidden; transition: opacity .55s ease, visibility .55s ease; }
 .splash-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
@@ -49,7 +51,8 @@ a { color: var(--blue); }
 .workspace-view { display: none; }
 .workspace-view.active-view { display: block; }
 .notice { padding: 11px 14px; border: 1px solid #705a22; border-left: 4px solid #e4ad22; background: #211d12; color: #e3d4a6; line-height: 1.4; margin-bottom: 16px; }
-.panel-card { border: 1px solid var(--line); background: linear-gradient(135deg, #121518, #0e1012); box-shadow: 0 8px 24px rgba(0,0,0,.22); }
+.panel-card { border: 1px solid var(--line); background: linear-gradient(135deg, #121518, #0e1012); box-shadow: 0 8px 24px rgba(0,0,0,.22); transition: border-color .18s ease, box-shadow .18s ease; }
+.panel-card:hover { border-color: #39434c; box-shadow: 0 10px 28px rgba(0,0,0,.28); }
 .toolbar { display: flex; gap: 12px; align-items: end; padding: 12px; margin-bottom: 16px; }
 .toolbar-group { display: flex; flex-direction: column; gap: 5px; min-width: 130px; }
 .toolbar-group label { color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-size: 10px; }
@@ -145,3 +148,4 @@ h2 { margin: 4px 0 0; font-size: 17px; font-weight: 600; }
 .footer { display: flex; justify-content: space-between; gap: 10px; padding: 20px 0 0; color: #65717a; font-size: 10px; letter-spacing: .04em; }
 @media (max-width: 1100px) { .gauges-grid { grid-template-columns: repeat(3, 1fr); } .feature-grid { grid-template-columns: repeat(2, 1fr); } .log-analysis-grid { grid-template-columns: 1fr; } }
 @media (max-width: 720px) { .topbar { padding: 0 14px; flex-wrap: wrap; } .header-status { font-size: 9px; } .brand { gap: 5px; } .brand-dc { font-size: 22px; } .brand-tuner { font-size: 15px; } .brand-studio { font-size: 9px; } .menu-bar { order: 3; width: 100%; margin: 0; min-height: 35px; overflow-x: auto; } .menu-item { height: 35px; } .shell { width: min(100% - 20px, 600px); } .toolbar { align-items: stretch; flex-wrap: wrap; } .toolbar-group { flex: 1 1 40%; } .toolbar-spacer { display: none; } .lower-grid, .bottom-grid, .map-workspace, .settings-grid { grid-template-columns: 1fr; } .feature-grid { grid-template-columns: 1fr; } .gauges-grid { gap: 10px; } .gauge-card { padding: 12px; min-height: 140px; } .gauge-value { font-size: 30px; } .footer { flex-direction: column; } }
+@media (prefers-reduced-motion: reduce) { .splash-screen, .toast, .bar span, .panel-card { transition: none; } .splash-loading span { animation: none; transform: translateX(90%); } }

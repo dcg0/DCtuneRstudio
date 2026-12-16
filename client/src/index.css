@@ -10,6 +10,8 @@ body { min-width: 320px; background: #080b0d; color: #e9f1f5; }
 button, input, select { font: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: .42; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #ff786e; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
 
 .app-shell { min-height: 100vh; display: flex; background: radial-gradient(circle at 76% -10%, rgba(25, 109, 152, .13), transparent 28%), #080b0d; }
 .sidebar { width: 258px; flex: 0 0 258px; min-height: 100vh; display: flex; flex-direction: column; padding: 28px 15px 18px; border-right: 1px solid #1b2b34; background: linear-gradient(180deg, #0c1114, #090c0e); }
