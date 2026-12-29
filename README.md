@@ -166,3 +166,4 @@ Esta versión web sirve para consultar la interfaz, guías y análisis local de 
 ## Variante roja DCtuneRstudio
 
 Esta copia usa la aplicación multiplataforma terminada y conserva la identidad visual roja: portada, icono, nombre y textos de interfaz. La lógica de comunicación ECU, Speeduino, MegaSquirt, registros y análisis permanece igual.
+> **Nota:** el `.gitignore` de este repositorio sigue el estándar universal de DC-LAB, adaptado a este proyecto conservando sus reglas específicas.
