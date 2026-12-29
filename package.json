@@ -88,5 +88,11 @@
     "vite-plugin-manus-runtime": "^0.0.58",
     "vitest": "^5.1.2"
   },
-  "packageManager": "pnpm@10.34.2"
+  "packageManager": "pnpm@10.34.2",
+  "pnpm": {
+    "overrides": {
+      "tar@<8.0.2": ">=8.0.2",
+      "parse5@>=7.0.0 <8.1.1": ">=8.1.1"
+    }
+  }
 }
